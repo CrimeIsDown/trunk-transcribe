@@ -259,4 +259,7 @@ def post_transcribe_task(
     except Exception as e:
         logger.exception("Failed to send notifications", exc_info=e)
 
+    from app.geocoding.shadow import offer
+
+    offer(id, enriched_metadata, transcript)
     return transcript.txt

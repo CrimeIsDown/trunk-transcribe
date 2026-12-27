@@ -135,3 +135,6 @@ docker-compose.override.yml
 
 # The Python worker only needs the socket. Exclude the matcher, datasets and exports.
 geocoder/
+
+# Private evaluation socket
+config/.transcript-shadow/
