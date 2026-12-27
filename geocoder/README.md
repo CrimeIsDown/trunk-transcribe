@@ -2,6 +2,12 @@
 
 This optional service reads speech, system and channel from one private Unix socket. It returns one exact location or `null`. It never contacts a geocoding provider. The post-transcription worker controls publication. The service has no access to call records, search credentials or notifications.
 
+## Try it without downloads
+
+With Node 24, run `node geocoder/smoke-test.mjs` from the repository root. The test constructs a fictional street network in memory. It needs no recorded speech, credentials, database, API server or network connection.
+
+[Source and data notices](SOURCES.md) cover the code license, geographic inputs and deployment obligations. Keep recordings, call IDs, exports, service configuration and generated indexes out of commits and issue reports. Use invented addresses for new incident examples.
+
 ## Matching policy
 
 [The router](router.mjs) checks the town and channel. [The resolver](resolver.mjs) searches street names, connected junctions, building points and possible alternatives. [The live matcher](live-match.mjs) allows a single exact crossing or a directed numbered point with a public venue cue. Crossings require “and” or “at”. Only address points undergo the residential and sensitive wording exclusions. All such cues are heuristics. A location mention does not establish the incident scene or guarantee a building's use.
@@ -43,7 +49,10 @@ From the repository root, the following example uses a root worker and a non-roo
 set -eu
 runtime=$(mktemp -d "$PWD/../map-runtime.XXXXXXXX")
 mkdir "$runtime/local"
-cp geocoder/{adapter,feeds,live-match,live-server,resolver,router}.mjs geocoder/road-towns.json "$runtime/"
+for module in adapter feeds live-match live-server resolver router; do
+  cp "geocoder/$module.mjs" "$runtime/"
+done
+cp geocoder/road-towns.json "$runtime/"
 cp geocoder/local/metro.json "$runtime/local/"
 chmod -R a+rX "$runtime"
 ipc="$PWD/config/.transcript-map"
@@ -57,7 +66,7 @@ docker run -d --name transcript-map-metro --network none --user 65534:65534 \
   --workdir /app node:24-bookworm-slim node live-server.mjs /ipc/metro.sock
 ```
 
-Use Bash for this example. Keep the runtime directory in place while the container exists. Only one matcher should own the socket. Review `docker logs transcript-map-metro` for readiness and five-minute counts. The service reports totals by feed before database writes. A line containing `{"stats":true}` returns the same counters.
+The example uses POSIX shell syntax and Linux tools. Keep the runtime directory in place while the container exists. Only one matcher should own the socket. Review `docker logs transcript-map-metro` for readiness and five-minute counts. The service reports totals by feed before database writes. A line containing `{"stats":true}` returns the same counters.
 
 With the local map worker installed, leave `GEOCODING_ENABLED_SYSTEMS` empty for local-only operation. Verify the socket before running `touch config/.transcript-map/enabled`. Compare a new hit's point and formatted address with its stored call. To pause, move the marker to `config/.transcript-map/disabled` before stopping the container. Existing pins remain. For upgrades, stage the new runtime separately and keep the previous directory available for rollback.
 

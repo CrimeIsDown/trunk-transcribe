@@ -133,8 +133,8 @@ dmypy.json
 # Custom
 docker-compose.override.yml
 
-# Local map data
-geocoder/local/
+# The Python worker only needs the socket. Exclude the matcher, datasets and exports.
+geocoder/
 
 # Private evaluation socket
 config/.transcript-shadow/

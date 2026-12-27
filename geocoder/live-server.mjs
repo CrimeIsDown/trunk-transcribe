@@ -2,7 +2,10 @@
 import { chicagoSystems, regionalSystems } from './feeds.mjs'
 import { createServer, createConnection } from 'node:net'
 import { lstatSync, unlinkSync } from 'node:fs'
-import { matchDispatch } from './live-match.mjs'
+import { createMatcher } from './live-match.mjs'
+import metro from './local/metro.json' with { type: 'json' }
+
+const matchDispatch = createMatcher(metro)
 const path = process.argv[2]
 if (!path?.startsWith('/')) throw Error('Pass a private absolute socket path')
 process.umask(0o077)

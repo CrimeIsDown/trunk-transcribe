@@ -22,6 +22,7 @@ for dataset in schools stations streets; do
   mv "$tmp/$dataset.csv.gz" local/
 done
 
-curl -fsSL --compressed --retry 3 --max-time 90 \
-  https://crimeisdown.com/data/map_data/police_districts.geojson -o "$tmp/districts"
+# The public map (fthy-xz3r) is a view. Fetch its source layer directly.
+download '24zt-jpfn.geojson' districts
+grep -q '"dist_num"' "$tmp/districts"
 mv "$tmp/districts" local/police_districts.geojson

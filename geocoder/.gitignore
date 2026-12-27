@@ -1,1 +1,18 @@
+# Build products, telephony data and local evaluation artifacts
 local/
+private/
+*.jsonl
+*.ndjson
+*.csv
+*.gz
+*.zip
+*.geojson
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.ogg
+*.sqlite*
+*.sock
+*.log
+metro.json
