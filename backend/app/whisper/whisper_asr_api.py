@@ -25,7 +25,11 @@ class WhisperAsrApi(BaseWhisper):
             segments = [
                 {"start": float(i), "end": float(i + 1), "text": line}
                 for i, line in enumerate(
-                    [line.strip() for line in response_data["text"].splitlines() if line.strip()]
+                    [
+                        line.strip()
+                        for line in response_data["text"].splitlines()
+                        if line.strip()
+                    ]
                 )
             ]
         return {

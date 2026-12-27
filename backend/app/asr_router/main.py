@@ -11,7 +11,11 @@ import requests
 from fastapi import FastAPI, Form, Header, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 
-from app.asr_pool.vast import VastPoolInstance, get_vast_api_key, list_vast_pool_instances
+from app.asr_pool.vast import (
+    VastPoolInstance,
+    get_vast_api_key,
+    list_vast_pool_instances,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +25,9 @@ REQUEST_TIMEOUT_SECONDS = int(os.getenv("ASR_ROUTER_REQUEST_TIMEOUT_SECONDS", "1
 HEALTHCHECK_PATH = os.getenv("ASR_ROUTER_HEALTHCHECK_PATH", "/v1/models")
 POOL_PORT = int(os.getenv("ASR_ROUTER_INTERNAL_PORT", "8000"))
 ROUTER_TARGETS = {
-    item.strip() for item in os.getenv("ASR_ROUTER_ENDPOINT_TARGETS", "").split(",") if item.strip()
+    item.strip()
+    for item in os.getenv("ASR_ROUTER_ENDPOINT_TARGETS", "").split(",")
+    if item.strip()
 }
 
 app = FastAPI()
@@ -67,9 +73,7 @@ state = RouterState()
 
 def target_to_pool(endpoint_target: str) -> str:
     if not endpoint_target.startswith("pool."):
-        raise ValueError(
-            "ASR router only supports self-managed pool endpoint targets."
-        )
+        raise ValueError("ASR router only supports self-managed pool endpoint targets.")
     _, _, pool_name = endpoint_target.partition("pool.")
     return pool_name
 
@@ -119,10 +123,14 @@ def route_transcription(
     language: Annotated[str | None, Form()] = None,
     prompt: Annotated[str | None, Form()] = None,
     response_format: Annotated[str | None, Form()] = None,
-    endpoint_target: Annotated[str | None, Header(alias="X-ASR-Endpoint-Target")] = None,
+    endpoint_target: Annotated[
+        str | None, Header(alias="X-ASR-Endpoint-Target")
+    ] = None,
 ) -> JSONResponse:
     if not endpoint_target:
-        raise HTTPException(status_code=400, detail="Missing X-ASR-Endpoint-Target header")
+        raise HTTPException(
+            status_code=400, detail="Missing X-ASR-Endpoint-Target header"
+        )
 
     try:
         upstream = state.get_upstream(endpoint_target)
@@ -143,7 +151,13 @@ def route_transcription(
     try:
         response = requests.post(
             f"{upstream.public_url}/v1/audio/transcriptions",
-            files={"file": (file.filename or "audio.wav", file.file, file.content_type or "application/octet-stream")},
+            files={
+                "file": (
+                    file.filename or "audio.wav",
+                    file.file,
+                    file.content_type or "application/octet-stream",
+                )
+            },
             data=request_data,
             timeout=REQUEST_TIMEOUT_SECONDS,
         )
