@@ -135,3 +135,6 @@ docker-compose.override.yml
 
 # Local map data
 geocoder/local/
+
+# Private evaluation socket
+config/.transcript-shadow/

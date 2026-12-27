@@ -29,6 +29,37 @@ class TestWorkerRouting(unittest.TestCase):
     def tearDown(self):
         worker.search_adapters = []
 
+    def test_private_feed_with_provider_off_and_listener_absent(self):
+        search = MagicMock()
+        worker.search_adapters = [search]
+        result = {
+            "text": "hello world",
+            "language": "en",
+            "segments": [{"start": 0.0, "end": 1.0, "text": "hello world"}],
+        }
+        with (
+            patch.dict(
+                "os.environ",
+                {
+                    "GEOCODING_ENABLED_SYSTEMS": "",
+                    "LOCATION_SHADOW_SYSTEMS": "short",
+                    "LOCATION_SHADOW_SOCKET": "/missing/absent.sock",
+                },
+            ),
+            patch("app.worker.api_client.call") as api,
+            patch("app.notifications.notification.send_notifications") as notify,
+            patch("app.geocoding.shadow._dropped", 0),
+            self.assertLogs("app.geocoding.shadow") as logs,
+        ):
+            text = worker.post_transcribe_task.run(
+                result, build_metadata(), "https://example.com/audio.wav", id=42
+            )
+        self.assertEqual(text, "hello world")
+        self.assertIn("drops", str(logs.output))
+        self.assertIsNone(api.call_args.kwargs["json"]["geo"])
+        self.assertIsNone(search.index_call.call_args.args[4])
+        self.assertIsNone(notify.call_args.args[3])
+
     def test_get_transcription_queue_defaults_to_local_whisper_pool(self):
         with patch.dict("os.environ", {}, clear=True):
             self.assertEqual(

@@ -1,0 +1,58 @@
+"""Exercise the private receiver using only synthetic, source-free messages."""
+
+import json
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
+
+def check(results):
+    with tempfile.TemporaryDirectory(dir="/tmp") as directory:
+        path = Path(directory) / "review.sock"
+        command = [sys.executable, "listen.py", str(path), "--limit", "1"]
+        if results:
+            command.append("--results")
+        with subprocess.Popen(
+            command, cwd=Path(__file__).parent, stdout=subprocess.PIPE, text=True
+        ) as proc:
+            try:
+                for _ in range(300):
+                    if path.is_socket() or proc.poll() is not None:
+                        break
+                    time.sleep(0.01)
+                assert path.is_socket()
+                event = {
+                    "id": 42,
+                    "metadata": {"short_name": "chi_oemc"},
+                    "text": "At Ontario and State",
+                }
+                with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sender:
+                    sender.sendto(json.dumps(event).encode(), str(path))
+                output, _ = proc.communicate(timeout=15)
+                assert proc.returncode == 0
+                row = json.loads(output)
+                assert event["text"] not in output
+                if results:
+                    assert row["publish"] is False and row["id"] == 42
+                    assert row["candidates"][0]["city"] == "Chicago"
+                else:
+                    assert row == {
+                        "received": 1,
+                        "matched": 1,
+                        "review": 0,
+                        "unresolved": 0,
+                        "invalid": 0,
+                    }
+                assert not path.exists()
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+
+
+if __name__ == "__main__":
+    check(False)
+    check(True)
+    print("Aggregate and private result modes passed")

@@ -150,3 +150,6 @@ backend/htmlcov/
 
 # Made by the Vast.ai CLI
 gpu_names_cache.json
+
+# Private evaluation socket
+config/.transcript-shadow/
