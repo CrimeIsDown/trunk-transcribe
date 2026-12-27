@@ -12,17 +12,32 @@ import subprocess
 import sys
 
 
-def listen(path, limit, results, ids):
-    if not path.is_absolute():
-        raise ValueError("Use an absolute socket path")
-    path.parent.mkdir(mode=0o700, exist_ok=True)
-    info = path.parent.lstat()
+def check_private_directory(directory):
+    info = directory.lstat()
     if (
         not stat.S_ISDIR(info.st_mode)
         or info.st_uid != os.getuid()
         or info.st_mode & 0o077
     ):
         raise ValueError("Use a private directory owned by the listener (0700)")
+
+
+def check_output(path):
+    # This process may run inside a clone of a public repository. Even an
+    # owner-only file can be staged by the owner, so keep IDs out of the tree.
+    root = Path(__file__).resolve().parents[1]
+    if path.resolve().is_relative_to(root):
+        raise ValueError("Store call ID exports outside the repository")
+    check_private_directory(path.parent)
+
+
+def listen(path, limit, results, ids):
+    if not path.is_absolute():
+        raise ValueError("Use an absolute socket path")
+    path.parent.mkdir(mode=0o700, exist_ok=True)
+    check_private_directory(path.parent)
+    if ids:
+        check_output(ids)
     with ExitStack() as stack:
         sock = stack.enter_context(socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM))
         sock.bind(str(path))
@@ -90,7 +105,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--ids",
         type=Path,
-        help="New private file for all received call IDs and channel/time metadata",
+        help="New call ID and metadata file in a private directory outside the repository",
     )
     args = parser.parse_args()
     if args.limit < 0:
