@@ -62,6 +62,10 @@ The AI panel analyzes the exact active search query, refinements, hierarchy sele
 
 There are numerous `docker-compose.*.yml` files in this repo for various configurations of the different components. Add `COMPOSE_FILE=` to your `.env` with the value being a list of docker-compose configurations separated by `:`, see `.env.example` for some common ones.
 
+### Optional local map matching
+
+[Map local transcript mentions](docs/local-map.md) with a private Unix socket. This is off by default and leaves location-based alert decisions with the configured provider.
+
 ### Backend-specific workers
 
 Each transcription machine should run exactly one profile-specific worker stack:

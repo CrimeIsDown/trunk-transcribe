@@ -194,6 +194,7 @@ def post_transcribe_task(
     # post_transcribe is the only path that needs DB/search/geocoding modules.
     # Import them lazily so worker-only hosts can start with just queue/API env.
     from app.geocoding.geocoding import lookup_geo
+    from app.geocoding.local_map import lookup_map_geo
     from app.notifications.notification import send_notifications
     from app.search.adapters import MeilisearchAdapter, TypesenseAdapter
 
@@ -224,7 +225,9 @@ def post_transcribe_task(
         logger.warning(e)
         return None
 
-    geo = lookup_geo(enriched_metadata, transcript)
+    # A place mentioned on the radio is not a verified alert location.
+    alert_geo = lookup_geo(enriched_metadata, transcript)
+    geo = alert_geo or lookup_map_geo(enriched_metadata, transcript)
 
     if not id:
         raw_metadata = json.dumps(metadata)
@@ -254,7 +257,7 @@ def post_transcribe_task(
 
     try:
         send_notifications(
-            raw_audio_url, enriched_metadata, transcript, geo, search_url
+            raw_audio_url, enriched_metadata, transcript, alert_geo, search_url
         )
     except Exception as e:
         logger.exception("Failed to send notifications", exc_info=e)
