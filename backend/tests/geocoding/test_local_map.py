@@ -41,7 +41,7 @@ class TestLocalMap(unittest.TestCase):
         (self.root / "enabled").touch()
         run = self.root / "run"
         run.mkdir()
-        speech = "At 318 West Adams"
+        speech = "At 123 West Testwood Drive"
         transcript = Transcript([({"src": 123, "tag": "Airport"}, speech)])
         seen = []
         with socket.socket(socket.AF_UNIX) as listener:
