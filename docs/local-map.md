@@ -29,3 +29,7 @@ Reply with one newline-terminated JSON value, at most 1024 bytes including the n
 ```json
 {"geo":{"lat":41.89327,"lng":-87.62812},"geo_formatted_address":"ONTARIO ST & STATE ST, Chicago, IL"}
 ```
+
+## End-to-end check
+
+With the companion matcher and index installed, run `uv run --directory backend python ../geocoder/check-live.py`. This starts a private matcher and invokes the real post-transcription task and search document builder on synthetic calls. The test mocks external writes and notifications. It deliberately stops the matcher and expects one lookup warning before checking that processing continues.
