@@ -132,3 +132,6 @@ dmypy.json
 
 # Custom
 docker-compose.override.yml
+
+# Local map data
+geocoder/local/
