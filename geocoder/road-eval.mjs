@@ -37,7 +37,32 @@ verify('Chicago St and Center St, Elgin', 'junction', 'Elgin', 42.0372, -88.281)
 verify('Jefferson and Springfield, Joliet', 'junction', 'Joliet', 41.5223, -88.1374)
 verify('Austin and Garfield, Oak Park', 'junction', 'Oak Park', 41.8704, -87.7743)
 verify('Main St and Crystal Lake Ave, Crystal Lake', 'junction', 'Crystal Lake', 42.2412, -88.3161)
-verify('18401 Dartry Dr, Country Club Hills', 'range estimate', 'Country Club Hills', 41.555, -87.7359)
+// Derive reference inputs from the operator's bulk index. No incident addresses
+// or exported evaluation rows belong in this repository or the test output.
+function reference(city, range = false) {
+  const db = indexes[city]
+  for (const [name, groups] of Object.entries(db.streets).sort(([a], [b]) => a.localeCompare(b))) {
+    if (!/^[A-Z]{6,}$/.test(name)) continue
+    for (const [dir, type, points, ranges, tail, postal] of groups) {
+      if (!type || tail || postal) continue
+      const values = range ? ranges : points
+      if (!values?.length || !Number.isInteger(values[0]) || values[0] < 100) continue
+      const [n] = values
+      const i = range ? 2 : 1
+      const label = [n, dir, name, type].filter(Boolean).join(' ')
+      const result = route(label, { city, fuzzy: false })
+      const c = result.candidates[0]
+      assert.equal(c?.kind, range ? 'range estimate' : 'address point', city)
+      const [lon, lat] = db.origin
+      assert.ok(Math.abs(c.latitude - lat - values[i + 1] / 1e5) < 0.00002, city)
+      assert.ok(Math.abs(c.longitude - lon - values[i] / 1e5) < 0.00002, city)
+      checks++
+      return
+    }
+  }
+  assert.fail('Missing reference data in ' + city)
+}
+reference('Country Club Hills', true)
 for (const text of [
   'I-290 at Michigan',
   'Unit 290 at Harlem',
@@ -54,22 +79,12 @@ for (const text of [
   assert.equal(route(text).candidates.length, 0, text)
   checks++
 }
-for (const text of [
-  '847 Cambridge Row, Addison',
-  '13908 Greenbay Ave, Burnham',
-  '1680 W Goldengate Dr, Addison',
-]) {
-  assert.equal(route(text).candidates[0]?.kind, 'address point', text)
-  checks++
-}
+for (const city of ['Addison', 'Burnham', 'Skokie']) reference(city)
 const regional = { system: 'sc21102' }
-assert.equal(route('BP Shorewood, 312 East Jefferson Street', regional).status, 'unresolved')
 assert.equal(
   route('1200 block West Lincoln Highway, 1200 West Lincoln', regional).candidates[0]?.kind,
   'block estimate',
 )
-assert.equal(route('4000 Madison St, you said 4002?', { city: 'Skokie' }).status, 'review')
-assert.equal(route('4000 Madison St, you said 4000?', { city: 'Skokie' }).status, 'matched')
 for (const db of Object.values(indexes).filter((db) => db.roadsOnly)) {
   assert.ok(Object.keys(db.cross).length && Object.keys(db.streets).length, db.city)
   assert.ok(
@@ -78,4 +93,4 @@ for (const db of Object.values(indexes).filter((db) => db.roadsOnly)) {
       .every(([, , points]) => !points.length),
   )
 }
-console.log(checks + 4, 'road and ambiguity cases passed, all road-only towns have crossings and no points')
+console.log(checks + 1, 'road and ambiguity cases passed, all road-only towns have crossings and no points')
