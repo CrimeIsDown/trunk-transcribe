@@ -7,7 +7,7 @@ import logging
 import os
 import signal
 from hashlib import sha256
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Optional, cast
 
 import requests
 import sentry_sdk
@@ -199,12 +199,16 @@ def post_transcribe_task(
 
     logger.debug(result)
 
-    transcription_result = result
-    enriched_metadata: Metadata = dict(metadata)
+    enriched_metadata = metadata.copy()
     if "result" in result:
-        transcription_result = result["result"]
-        enriched_metadata["transcription_provider"] = result["transcription_provider"]
-        enriched_metadata["transcription_model"] = result["transcription_model"]
+        task_result = cast(TranscribeTaskResult, result)
+        transcription_result = task_result["result"]
+        enriched_metadata["transcription_provider"] = task_result[
+            "transcription_provider"
+        ]
+        enriched_metadata["transcription_model"] = task_result["transcription_model"]
+    else:
+        transcription_result = result
 
     if "digital" in enriched_metadata["audio_type"]:
         from app.radio.digital import process_response
@@ -249,7 +253,9 @@ def post_transcribe_task(
         )
 
     try:
-        send_notifications(raw_audio_url, enriched_metadata, transcript, geo, search_url)
+        send_notifications(
+            raw_audio_url, enriched_metadata, transcript, geo, search_url
+        )
     except Exception as e:
         logger.exception("Failed to send notifications", exc_info=e)
 

@@ -195,7 +195,9 @@ def infer_profile_from_legacy_env(
 
     family = backend or "whisper"
     platform = "local"
-    variant = os.getenv("ASR_VARIANT") or ("large-v3" if family == "whisper" else family)
+    variant = os.getenv("ASR_VARIANT") or (
+        "large-v3" if family == "whisper" else family
+    )
 
     if provider == "speaches" and not model:
         model = "Systran/faster-whisper-large-v3"

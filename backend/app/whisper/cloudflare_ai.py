@@ -26,7 +26,11 @@ class CloudflareAiWhisper(BaseWhisper):
             segments = [
                 {"start": float(i), "end": float(i + 1), "text": line}
                 for i, line in enumerate(
-                    [line.strip() for line in result["text"].splitlines() if line.strip()]
+                    [
+                        line.strip()
+                        for line in result["text"].splitlines()
+                        if line.strip()
+                    ]
                 )
             ]
         return {
@@ -44,7 +48,7 @@ class CloudflareAiWhisper(BaseWhisper):
         with open(audio, "rb") as audio_file:
             audio_base64 = base64.b64encode(audio_file.read()).decode("utf-8")
 
-        payload = {
+        payload: dict[str, object] = {
             "audio": audio_base64,
             "language": language,
             "task": "transcribe",

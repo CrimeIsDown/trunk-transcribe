@@ -55,7 +55,9 @@ class TranscriptionTask(Task):
             default_profile=os.getenv("DEFAULT_TRANSCRIPTION_PROFILE"),
         )
 
-    def validate_requested_profile(self, transcription_profile: str | None = None) -> None:
+    def validate_requested_profile(
+        self, transcription_profile: str | None = None
+    ) -> None:
         if transcription_profile is None:
             return
 
@@ -112,8 +114,7 @@ class TranscriptionTask(Task):
                 if not account_id:
                     raise RuntimeError("CLOUDFLARE_ACCOUNT_ID env must be set.")
                 return (
-                    "https://api.cloudflare.com/client/v4/accounts/"
-                    f"{account_id}/ai/run"
+                    f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run"
                 )
             raise RuntimeError(f"Unsupported vendor provider {profile.provider}")
 
