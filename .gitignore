@@ -141,6 +141,7 @@ dmypy.json
 # Custom
 docker-compose.override.yml
 config/*.json
+config/.transcript-map/
 !config/transcript_cleanup.json
 scratch
 backend/.venv/

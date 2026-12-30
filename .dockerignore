@@ -131,4 +131,5 @@ dmypy.json
 .pyre/
 
 # Custom
+config/.transcript-map/
 docker-compose.override.yml
