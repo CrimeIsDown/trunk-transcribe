@@ -6,6 +6,7 @@ from sys import platform
 import sys
 from time import time
 from typing import Tuple
+from urllib.parse import urlencode
 
 import pytz
 from apprise import Apprise, AppriseAttachment, NotifyFormat
@@ -136,6 +137,23 @@ def send_notifications(
                     )
 
 
+def sirens_link(metadata: Metadata) -> str:
+    # Only public channel and time belong in the editable draft.
+    channel = (metadata.get("talkgroup_tag") or "").strip()
+    if not channel or len(channel) > 100 or not channel.isprintable():
+        return ""
+    try:
+        timestamp = datetime.fromtimestamp(metadata["start_time"], tz=pytz.UTC)
+    except (KeyError, TypeError, ValueError, OverflowError, OSError):
+        return ""
+    prompt = (
+        f"What radio traffic was reported on {channel} around "
+        f"{timestamp:%Y-%m-%d %H:%M:%S} UTC? Include times and sources."
+    )
+    url = "https://sirens.app/#" + urlencode({"prompt": prompt})
+    return f'<br /><a href="{url}">Investigate radio traffic in Sirens</a>'
+
+
 def notify(
     config: NotificationConfig | AlertConfig,
     metadata: Metadata,
@@ -152,6 +170,18 @@ def notify(
         config["append_talkgroup"] if "append_talkgroup" in config else True
     )
     suffix = build_suffix(metadata, should_add_talkgroup, search_url)
+
+    # Apprise shares one body across destinations. Keep capped channels unchanged.
+    if (
+        config.get("keywords")
+        and search_url.partition("?")[0].rstrip("/")
+        == "https://crimeisdown.com/transcripts/search"
+        and all(
+            channel.startswith(("ses://", "mailgun://"))
+            for channel in config["channels"]
+        )
+    ):
+        suffix += sirens_link(metadata)
 
     add_channels(Apprise(), config["channels"]).notify(
         body="<br />".join([body, suffix]),

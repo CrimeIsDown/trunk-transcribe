@@ -7,6 +7,7 @@ import time
 import unittest
 
 from datetime import datetime
+from urllib.parse import parse_qs, urlsplit
 from unittest.mock import patch, Mock, ANY
 
 from app.models.metadata import Metadata
@@ -122,6 +123,54 @@ class TestGetMatchingConfig(unittest.TestCase):
 
 
 class TestSendNotifications(unittest.TestCase):
+    @patch("app.notifications.notification.AppriseAttachment")
+    @patch("app.notifications.notification.Apprise")
+    @patch("app.notifications.notification.get_notifications_config")
+    def test_keyword_email_research_link(self, get_config, apprise, attachment):
+        metadata = {
+            "talkgroup": 1,
+            "short_name": "test",
+            "talkgroup_tag": "Zone 1 & 2",
+            "start_time": 1735689600,
+            "stop_time": 1735689610,
+        }
+        source = "https://crimeisdown.com/transcripts/search?index=fixture#hit-1"
+        alert = {"channels": ["ses://fixture"], "keywords": ["match"]}
+        get_config.return_value = {".*": {"channels": [], "alerts": [alert]}}
+
+        def render(url):
+            with patch.object(notification, "time", return_value=1735689611):
+                notification.send_notifications(
+                    "fixture.wav", metadata, Mock(html="match details"), None, url
+                )
+            return apprise.return_value.notify.call_args.kwargs
+
+        message = render(source)
+        attachment.assert_called_once_with("fixture.wav")
+        self.assertIs(message["attach"], attachment.return_value)
+        self.assertIn(f'<a href="{source}">View in search</a>', message["body"])
+        self.assertIn("match details", message["body"])
+        self.assertIn("Investigate radio traffic in Sirens", message["body"])
+        link = urlsplit(message["body"].split('href="')[-1].split('"')[0])
+        self.assertEqual(link._replace(fragment="").geturl(), "https://sirens.app/")
+        self.assertEqual(
+            parse_qs(link.fragment),
+            {
+                "prompt": [
+                    "What radio traffic was reported on Zone 1 & 2 around 2025-01-01 00:00:00 UTC? Include times and sources."
+                ]
+            },
+        )
+
+        for url in ("", "https://example.org/transcripts/search"):
+            self.assertNotIn("sirens.app", render(url)["body"])
+        with patch.dict(metadata, start_time=None):
+            self.assertNotIn("sirens.app", render(source)["body"])
+        with patch.dict(metadata, talkgroup_tag=""):
+            self.assertNotIn("sirens.app", render(source)["body"])
+        alert["channels"].append("tgram://fixture")
+        self.assertNotIn("sirens.app", render(source)["body"])
+
     @patch("app.notifications.notification.get_notifications_config")
     @patch("app.models.transcript.Transcript")
     def test_send_notifications(self, mock_transcript, mock_get_notifications_config):
